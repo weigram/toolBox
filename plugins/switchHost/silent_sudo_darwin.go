@@ -31,6 +31,10 @@ import (
 //go:embed assets/switchhosts-apply.sh
 var silentHelperScript []byte
 
+// silentSudoAvailable tells whether this platform has the password-free
+// helper at all.
+const silentSudoAvailable = true
+
 const silentHelperPath = "/usr/local/bin/switchhosts-apply"
 
 // silentSudoPath is absolute so a GUI app's minimal PATH cannot hide sudo.

@@ -248,9 +248,13 @@ func (a *App) prefsView(c *ui.Context, t *ui.Theme) {
 					})
 				ui.Divider(c)
 
-				prefHeading(c, t, "写入权限")
-				a.permissionRow(c, t)
-				ui.Divider(c)
+				// 免密写入只有 macOS 有（sudoers + 辅助脚本）；别的平台靠
+				// pkexec / UAC，这一行就不出现。
+				if silentSudoAvailable {
+					prefHeading(c, t, "写入权限")
+					a.permissionRow(c, t)
+					ui.Divider(c)
+				}
 
 				prefHeading(c, t, "启动")
 				withTip(c, t, "启动应用时自动拉取所有远程条目的内容。",

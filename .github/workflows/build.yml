@@ -27,7 +27,9 @@ jobs:
           check-latest: true
           cache: true
       - run: go vet ./...
-      - run: go test ./...
+      # -short skips the test that needs a real shell and a PTY: a runner has
+      # neither promise, and the build below is what a release depends on.
+      - run: go test -short ./...
 
   build:
     name: pack ${{ matrix.platform }}
