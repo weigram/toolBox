@@ -19,7 +19,7 @@ export GOMODCACHE ?= $(CACHE)/mod
 export GOTMPDIR   ?= $(CACHE)/tmp
 endif
 
-.PHONY: all run dev test vet fmt build dmg watch icon clean
+.PHONY: all run dev test vet fmt build sign dmg watch icon clean
 
 all: run
 
@@ -43,15 +43,24 @@ vet:
 fmt:
 	$(GO) fmt ./...
 
-## build: 打包成本机的应用（macOS 上是 build/darwin-arm64/chatBox.app）
+## build: 打包成本机的应用（macOS 上是 build/darwin-arm64/toolBox.app）。
+## 用 ad-hoc 签名（-sign -），不依赖 Apple 时间戳服务器，离线也能秒级完成；
+## 本地使用足够（不做公证）。
 build:
-	$(GO) tool mygo build -skip-dmg
+	$(GO) tool mygo build -skip-dmg -sign -
+
+## sign: 构建并用固定的自签名身份签名 app 与窗口捕获助手，让屏幕录制/辅助
+## 功能授权在重新构建后依然有效（ad-hoc 签名每次构建都会变，授权就失效）。
+## 首次会创建自签名证书（scripts/sign-selfsigned.sh）。
+sign:
+	scripts/sign-selfsigned.sh
 
 ## dmg: 打包，并在 macOS 上生成磁盘映像
 dmg:
 	$(GO) tool mygo build
 
-## watch: 常驻，改完任何 .go / 资源就自动 make build
+## watch: 常驻，改完任何 .go / .swift / 资源就自动「构建 + 固定自签名」（make sign），
+## 产出 build/darwin-arm64/toolBox.app 始终是最新且可运行的
 watch:
 	$(GO) run ./tools/watchbuild
 

@@ -37,3 +37,25 @@ go mod download github.com/egoist/mygo@vX.Y.Z
 # 3) 改 go.mod 里的版本号并构建
 make test && make build
 ```
+
+## 第二处改动：文件对话框可同时选文件与文件夹
+
+`OpenDialogOptions` 新增 `AllowFilesAndDirectories bool`。置为 true 时，macOS 的
+NSOpenPanel 同时 `canChooseFiles` 与 `canChooseDirectories`，于是 `.app`（macOS 视为
+文件夹的包）能以“可选中的条目”出现——用于在只想要一个程序/应用时也能从 Applications
+里选中 `.app`。改动在 `dialog.go` 的 `OpenDialogOptions` 与 `DialogModule.Open` 的映射。
+
+## 第三处改动：列表/表格的选中行用主题的选区色
+
+`ui/table.go` 的 `(*node).Selected` 原来把选中的行画成 `Accent` 实心蓝 + `AccentText`
+白字，而 App 自己的侧边栏用的是 `Accent.Alpha(0.16)` 的浅蓝，同一份选择出现两种颜色。
+现在改用主题本来就有的 `Selection`（浅蓝、带透明度），并与 `Surface` 合成成不透明色：
+
+```go
+e.Background(t.Selection.Over(t.Surface)).TextColor(t.Text)
+```
+
+这样侧边栏（`ui.go` 里也用 `t.Selection.Over(t.Surface)`）和表格选中行是**同一个像素色**。
+表格 CellSelect 分支（`table.go` 里 `on`/`at` 两处）同样处理。
+副作用：其它用 `List`/`Table` 的页面（例如 switchHost）选中行也会从实心蓝变成浅蓝，
+文字不再强制白色——这是统一到 App 选择色的预期结果。

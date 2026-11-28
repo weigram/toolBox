@@ -1,237 +1,83 @@
 package main
 
-import "github.com/egoist/mygo/ui"
+import (
+	"strings"
+	"unicode"
 
-// The app's icons, drawn as SVGs in the color of the text around them:
-// shapes only, since MyGo draws no text inside an SVG.
-
-// pinIcon is the pin of the window's top right corner: the pushpin the
-// app is given, its shapes in the color of the text around it.
-var pinIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024">
-  <path fill="currentColor" d="M878.3 392.1L631.9 145.7c-6.5-6.5-15-9.7-23.5-9.7s-17 3.2-23.5 9.7L423.8 306.9c-12.2-1.4-24.5-2-36.8-2-73.2 0-146.4 24.1-206.5 72.3-15.4 12.3-16.7 35.4-2.7 49.4l181.7 181.7-215.4 215.2c-2.6 2.6-4.3 6.1-4.6 9.8l-3.4 37.2c-0.9 9.4 6.6 17.4 15.9 17.4 0.5 0 1 0 1.5-0.1l37.2-3.4c3.7-0.3 7.2-2 9.8-4.6l215.4-215.4 181.7 181.7c6.5 6.5 15 9.7 23.5 9.7 9.7 0 19.3-4.2 25.9-12.4 56.3-70.3 79.7-158.3 70.2-243.4l161.1-161.1c12.9-12.8 12.9-33.8 0-46.8zM666.2 549.3l-24.5 24.5 3.8 34.4c3.7 33.7 1 67.2-8.2 99.7-5.4 19-12.8 37.1-22.2 54.2L262 408.8c12.9-7.1 26.3-13.1 40.3-17.9 27.2-9.4 55.7-14.1 84.7-14.1 9.6 0 19.3 0.5 28.9 1.6l34.4 3.8 24.5-24.5L608.5 224 800 415.5 666.2 549.3z"/>
-</svg>`))
-
-// plusIcon adds a chat: the dock's and the tab strip's new-button.
-var plusIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
-  <path d="M12 4.6 L12 19.4 M4.6 12 L19.4 12"
-        stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-</svg>`))
-
-// gearIcon is the dock's settings button: a cog, its ring and the teeth
-// standing on it.
-var gearIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
-  <circle cx="12" cy="12" r="5.3" fill="none" stroke="currentColor" stroke-width="2.8"/>
-  <g fill="currentColor">
-    <g transform="rotate(0 12 12)"><rect x="9.9" y="1.5" width="4.2" height="3.6" rx="1.1"/></g>
-    <g transform="rotate(60 12 12)"><rect x="9.9" y="1.5" width="4.2" height="3.6" rx="1.1"/></g>
-    <g transform="rotate(120 12 12)"><rect x="9.9" y="1.5" width="4.2" height="3.6" rx="1.1"/></g>
-    <g transform="rotate(180 12 12)"><rect x="9.9" y="1.5" width="4.2" height="3.6" rx="1.1"/></g>
-    <g transform="rotate(240 12 12)"><rect x="9.9" y="1.5" width="4.2" height="3.6" rx="1.1"/></g>
-    <g transform="rotate(300 12 12)"><rect x="9.9" y="1.5" width="4.2" height="3.6" rx="1.1"/></g>
-  </g>
-</svg>`))
-
-// editIcon is the pencil of a chat's edit button: a nib drawing a line.
-var editIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
-  <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
-    stroke-linejoin="round" d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/>
-  <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
-    d="M14.5 6.5l3 3"/>
-</svg>`))
-
-// proxyIcon marks a chat whose requests take a proxy of their own, or go
-// straight out: a globe-like ring with a bolt through it. Its shapes take
-// the color of the text around them, as every icon does.
-var proxyIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024">
-  <path fill="currentColor" d="M512 85.333333c235.648 0 426.666667 191.018667 426.666667 426.666667s-191.018667 426.666667-426.666667 426.666667S85.333333 747.648 85.333333 512 276.352 85.333333 512 85.333333z m0 85.333334a341.333333 341.333333 0 1 0 0 682.666666 341.333333 341.333333 0 0 0 0-682.666666z m-7.936 72.704c6.698667 1.792 7.765333 13.653333 7.893333 36.906666L512 413.866667c0 10.069333 0 15.104 3.114667 18.218666 2.602667 2.56 6.528 3.029333 13.610666 3.114667h49.962667c65.28 0 97.877333 0 110.208 21.205333 12.373333 21.205333-3.754667 49.578667-36.010667 106.282667l-100.992 177.792c-16 28.16-24.021333 42.24-31.957333 40.106667C512 778.538667 512 762.368 512 729.984V610.133333c0-10.069333 0-15.104-3.114667-18.218666-3.114667-3.114667-8.149333-3.114667-18.218666-3.114667H424.746667c-51.669333-0.256-78.677333-2.346667-89.642667-21.205333-12.373333-21.205333 3.754667-49.578667 36.010667-106.282667l100.992-177.792c16-28.16 24.021333-42.24 31.957333-40.106667z"/>
-</svg>`))
-
-// moreIcon is the toolbar's "more" menu: three dots, no chevron.
-var moreIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
-  <circle cx="5.2" cy="12" r="1.95" fill="currentColor"/>
-  <circle cx="12" cy="12" r="1.95" fill="currentColor"/>
-  <circle cx="18.8" cy="12" r="1.95" fill="currentColor"/>
-</svg>`))
-
-// The page controls of the toolbar: back, forward and reload.
-var (
-	backIcon    = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24"><path d="M14.6 5.4 L8 12 L14.6 18.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
-	forwardIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24"><path d="M9.4 5.4 L16 12 L9.4 18.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
-	reloadIcon  = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24"><path d="M19.6 12a7.6 7.6 0 1 1-2.3-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18.4 3.2 L18.6 7.4 L14.4 7.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
+	"github.com/egoist/mygo/ui"
 )
 
-// closeIcon closes a tab.
-var closeIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
-  <path d="M6.4 6.4 L17.6 17.6 M17.6 6.4 L6.4 17.6"
-        stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+// The platform's own icons and helpers. The chatBox plugin keeps its own
+// copies of the chat-only widgets; the platform shell needs only these.
+
+// initialOf returns the first letter of a name, upper-cased if it is a
+// letter.
+func initialOf(name string) string {
+	for _, r := range strings.TrimSpace(name) {
+		return string(unicode.ToUpper(r))
+	}
+	return "?"
+}
+
+// gearIcon is the settings mark used everywhere the app offers settings: the
+// rail's foot, the plugin manager, and any plugin's settings gear.
+var gearIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024">
+<path fill="currentColor" d="M595.84 960H428.32A52.48 52.48 0 0 1 376 914.56l-13.2-92.16a340.16 340.16 0 0 1-46.08-26.64l-88.96 35.44a53.28 53.28 0 0 1-64.48-24L80 664a52.96 52.96 0 0 1 12.96-67.92l74.4-57.76c-0.8-9.52-1.2-18.16-1.2-26.4s0-16.96 1.2-26.4l-74.24-57.68A52.64 52.64 0 0 1 80 360l83.68-144a52.56 52.56 0 0 1 64.8-22.88l88 35.2a351.28 351.28 0 0 1 46-26.64l13.52-92.8A52.32 52.32 0 0 1 428.32 64h167.52A52.48 52.48 0 0 1 648 109.44l13.44 92.16a339.68 339.68 0 0 1 46.08 26.64l88.88-35.44a53.2 53.2 0 0 1 64.48 24L944 360a52.96 52.96 0 0 1-12.96 67.92l-74.4 57.76c0.72 8 1.2 17.04 1.2 26.48s-0.48 18.32-1.2 26.48l74.24 57.68a52.8 52.8 0 0 1 13.44 67.28L860.48 808a52.56 52.56 0 0 1-64.8 22.88l-88-35.2a351.04 351.04 0 0 1-46 26.64L648 915.12A52.32 52.32 0 0 1 595.84 960z m-11.2-53.92z m-145.2-0.48z m-1.36-9.6h148.08l17.04-118.4 16.96-6.88a288 288 0 0 0 64-36.8l14.32-10.72 112 44.56 74-127.2-94.8-73.6 2.24-18.08a253.76 253.76 0 0 0 0-73.6l-2.24-18.08 94.8-73.6L809.92 256l-112 44.64-14.4-11.04a272.64 272.64 0 0 0-63.44-36.56l-16.88-6.64L586.16 128H438.08l-17.12 118.4-16.96 6.88a288.56 288.56 0 0 0-64 36.8l-14.08 10.72L214.24 256l-74 127.2 94.8 73.6-2.24 18.08a293.04 293.04 0 0 0-2.72 36.8 293.04 293.04 0 0 0 2.72 36.8l2.24 18.08-94.8 73.6 74 127.84 112-44.64 14.4 11.04a272.8 272.8 0 0 0 63.44 36.56l16.96 6.88z m367.04-120v0.48z m-586.32-0.56zM135.36 392zM805.2 248z m-585.84-0.64v0.48zM584.72 118z m-145.12-0.56zM512 689.6A177.6 177.6 0 1 1 690.64 512 178.32 178.32 0 0 1 512 689.6z m0-291.2A113.6 113.6 0 1 0 626.64 512 114.24 114.24 0 0 0 512 398.4z"/>
 </svg>`))
 
-// smallIconButton builds a bare icon button of the given size, as the tab
-// strip's new-tab and close buttons are: no face until the pointer is on
-// it.
-func smallIconButton(c *ui.Context, label string, icon *ui.SVG, size float32, clicked func()) {
-	t := c.Theme()
-	b := ui.Row(c).Size(size, size).Radius(t.Radius).AlignItems(ui.Center).Justify(ui.Center)
-	b.Label(label)
-	b.Tooltip(label)
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
-	}
-	if b.Clicked() && clicked != nil {
-		clicked()
-	}
-	b.Children(func() {
-		ui.Icon(c, icon).Size(size*0.52, size*0.52).TextColor(t.TextMuted)
-	})
-}
+// terminalIcon is the Terminal plugin's mark: the app-style tile the plugin was
+// given — a rounded dark screen with a prompt in it. It carries its own colors,
+// so the rail draws it as a picture rather than tinting it like the monochrome
+// marks.
+var terminalIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <path d="M208.979592 1024h606.040816c115.461224 0 208.979592-93.518367 208.979592-208.979592V208.979592C1024 93.518367 930.481633 0 815.020408 0H208.979592C93.518367 0 0 93.518367 0 208.979592v606.040816c0 115.461224 93.518367 208.979592 208.979592 208.979592z" fill="#C5D8DE"/>
+  <path d="M208.979592 982.204082h606.040816c92.36898 0 167.183673-74.814694 167.183674-167.183674V208.979592c0-92.36898-74.814694-167.183673-167.183674-167.183674H208.979592C116.610612 41.795918 41.795918 116.610612 41.795918 208.979592v606.040816c0 92.36898 74.814694 167.183673 167.183674 167.183674z" fill="#030000"/>
+  <path d="M208.979592 919.510204h606.040816c57.678367 0 104.489796-46.811429 104.489796-104.489796V208.979592c0-57.678367-46.811429-104.489796-104.489796-104.489796H208.979592c-57.678367 0-104.489796 46.811429-104.489796 104.489796v606.040816c0 57.678367 46.811429 104.489796 104.489796 104.489796z" fill="#262626"/>
+  <path d="M167.183673 292.571429l94.040817-47.020409-94.040817-47.020408v-31.346939l125.387756 62.693878v31.346939l-125.387756 62.693877z m303.020409 94.040816H323.918367v-31.346939h146.285715z" fill="#FFFFFF"/>
+</svg>`))
 
-// iconButton builds a button of one icon with a face of its own, as the
-// toolbar's: hovered gray, and the accent while it is on.
-func iconButton(c *ui.Context, label string, icon *ui.SVG, on bool, clicked func()) {
-	iconButtonOn(c, label, icon, on, true, clicked)
-}
+// chatboxIcon is the chatBox plugin's mark: a rounded screen with a bubble
+// cut in, the shapes taking the color of the text around them.
+var chatboxIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024">
+<path fill="currentColor" d="M341.333333 160h512v-64H341.333333v64zM53.333333 512A160 160 0 0 0 213.333333 672v-64A96 96 0 0 1 117.333333 512h-64zM213.333333 352A160 160 0 0 0 53.333333 512h64A96 96 0 0 1 213.333333 416v-64zM736 512A160 160 0 0 0 896 672v-64A96 96 0 0 1 800 512h-64zM896 352A160 160 0 0 0 736 512h64A96 96 0 0 1 896 416v-64zM597.333333 693.333333A160 160 0 0 0 437.333333 853.333333h64A96 96 0 0 1 597.333333 757.333333v-64zM757.333333 853.333333A160 160 0 0 0 597.333333 693.333333v64A96 96 0 0 1 693.333333 853.333333h64zM970.666667 341.333333V213.333333h-64v128h64zM906.666667 682.666667v128h64v-128h-64zM768 928h85.333333v-64h-85.333333v64zM426.666667 864H341.333333v64h85.333334v-64zM288 341.333333V213.333333h-64v128h64zM224 682.666667v128h64v-128h-64zM896 672a10.666667 10.666667 0 0 1 10.666667 10.666667h64A74.666667 74.666667 0 0 0 896 608v64zM896 416A74.666667 74.666667 0 0 0 970.666667 341.333333h-64a10.666667 10.666667 0 0 1-10.666667 10.666667v64zM213.333333 672a10.666667 10.666667 0 0 1 10.666667 10.666667h64A74.666667 74.666667 0 0 0 213.333333 608v64zM437.333333 853.333333a10.666667 10.666667 0 0 1-10.666666 10.666667v64A74.666667 74.666667 0 0 0 501.333333 853.333333h-64zM213.333333 416A74.666667 74.666667 0 0 0 288 341.333333h-64a10.666667 10.666667 0 0 1-10.666667 10.666667v64zM693.333333 853.333333c0 41.216 33.450667 74.666667 74.666667 74.666667v-64a10.666667 10.666667 0 0 1-10.666667-10.666667h-64zM341.333333 864c-29.44 0-53.333333-23.893333-53.333333-53.333333h-64A117.333333 117.333333 0 0 0 341.333333 928v-64zM906.666667 810.666667c0 29.44-23.893333 53.333333-53.333334 53.333333v64A117.333333 117.333333 0 0 0 970.666667 810.666667h-64zM853.333333 160c29.44 0 53.333333 23.893333 53.333334 53.333333h64A117.333333 117.333333 0 0 0 853.333333 96v64zM341.333333 96A117.333333 117.333333 0 0 0 224 213.333333h64c0-29.44 23.893333-53.333333 53.333333-53.333333v-64z"/>
+</svg>`))
 
-// dockIconButton builds one of the dock's bottom buttons: a bare icon,
-// which shows a face only under the pointer, as Cherry Studio's do.
-func dockIconButton(c *ui.Context, label string, icon *ui.SVG, clicked func()) {
-	iconButtonOn(c, label, icon, false, false, clicked)
-}
+// pluginsIcon is the plugin manager button's mark: the same mark the user
+// gave for the plugin feature, shown at the rail's foot to open the plugin
+// dialog.
+var pluginsIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024">
+<path fill="currentColor" d="M341.333333 160h512v-64H341.333333v64zM53.333333 512A160 160 0 0 0 213.333333 672v-64A96 96 0 0 1 117.333333 512h-64zM213.333333 352A160 160 0 0 0 53.333333 512h64A96 96 0 0 1 213.333333 416v-64zM736 512A160 160 0 0 0 896 672v-64A96 96 0 0 1 800 512h-64zM896 352A160 160 0 0 0 736 512h64A96 96 0 0 1 896 416v-64zM597.333333 693.333333A160 160 0 0 0 437.333333 853.333333h64A96 96 0 0 1 597.333333 757.333333v-64zM757.333333 853.333333A160 160 0 0 0 597.333333 693.333333v64A96 96 0 0 1 693.333333 853.333333h64zM970.666667 341.333333V213.333333h-64v128h64zM906.666667 682.666667v128h64v-128h-64zM768 928h85.333333v-64h-85.333333v64zM426.666667 864H341.333333v64h85.333334v-64zM288 341.333333V213.333333h-64v128h64zM224 682.666667v128h64v-128h-64zM896 672a10.666667 10.666667 0 0 1 10.666667 10.666667h64A74.666667 74.666667 0 0 0 896 608v64zM896 416A74.666667 74.666667 0 0 0 970.666667 341.333333h-64a10.666667 10.666667 0 0 1-10.666667 10.666667v64zM213.333333 672a10.666667 10.666667 0 0 1 10.666667 10.666667h64A74.666667 74.666667 0 0 0 213.333333 608v64zM437.333333 853.333333a10.666667 10.666667 0 0 1-10.666666 10.666667v64A74.666667 74.666667 0 0 0 501.333333 853.333333h-64zM213.333333 416A74.666667 74.666667 0 0 0 288 341.333333h-64a10.666667 10.666667 0 0 1-10.666667 10.666667v64zM693.333333 853.333333c0 41.216 33.450667 74.666667 74.666667 74.666667v-64a10.666667 10.666667 0 0 1-10.666667-10.666667h-64zM341.333333 864c-29.44 0-53.333333-23.893333-53.333333-53.333333h-64A117.333333 117.333333 0 0 0 341.333333 928v-64zM906.666667 810.666667c0 29.44-23.893333 53.333333-53.333334 53.333333v64A117.333333 117.333333 0 0 0 970.666667 810.666667h-64zM853.333333 160c29.44 0 53.333333 23.893333 53.333334 53.333333h64A117.333333 117.333333 0 0 0 853.333333 96v64zM341.333333 96A117.333333 117.333333 0 0 0 224 213.333333h64c0-29.44 23.893333-53.333333 53.333333-53.333333v-64z"/>
+</svg>`))
 
-// iconButtonOn is the two of them: face says whether the button wears the
-// face of its row when nothing touches it.
-func iconButtonOn(c *ui.Context, label string, icon *ui.SVG, on, face bool, clicked func()) {
-	iconButtonSized(c, label, icon, on, face, 40, 34, 17, clicked)
-}
+// appsIcon is the Apps (launcher) plugin's mark: a 2×2 grid of rounded
+// squares, the common "apps" glyph.
+var appsIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
+  <rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/>
+  <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/>
+  <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/>
+  <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/>
+</svg>`))
 
-// iconButtonSized is iconButtonOn with the sizes of its own, for the
-// toolbar's page controls.
-func iconButtonSized(c *ui.Context, label string, icon *ui.SVG, on, face bool,
-	w, h, iconSize float32, clicked func()) {
-	t := c.Theme()
-	b := ui.Row(c).Width(w).Height(h).Radius(t.Radius + 4).
-		AlignItems(ui.Center).Justify(ui.Center)
-	b.Label(label)
-	b.Tooltip(label)
-	switch {
-	case on:
-		b.Background(t.Accent)
-	case b.Hovered():
-		b.Background(t.SurfaceHover)
-	case face:
-		b.Background(t.Surface)
-	}
-	if b.Clicked() && clicked != nil {
-		clicked()
-	}
-	b.Children(func() {
-		pic := ui.Icon(c, icon).Size(iconSize, iconSize)
-		if on {
-			pic.TextColor(t.AccentText)
-		} else {
-			pic.TextColor(t.Text)
-		}
-	})
-}
+// switchIcon is the Switch Hosts plugin's rail mark: a "HOSTS" file — a sheet
+// with two columns of entries, drawn in the color of the text around it.
+var switchIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24">
+  <path fill="none" stroke="currentColor" stroke-width="1.5" d="M5 3.5h11l3 3v14H5z"/>
+  <path fill="none" stroke="currentColor" stroke-width="1.5" d="M16 3.5v3h3"/>
+  <circle cx="8.6" cy="11" r="1.2" fill="currentColor"/>
+  <circle cx="8.6" cy="15.5" r="1.2" fill="currentColor"/>
+  <path stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M11 11h4.4M11 15.5h4.4"/>
+</svg>`))
 
-// circleIconButton builds a round icon button, as the pin at the window's
-// top right corner is: dark gray and filled while it is on, a light circle
-// under the pointer, and nothing otherwise.
-func circleIconButton(c *ui.Context, label string, icon *ui.SVG, on bool, size, iconSize float32, clicked func()) {
-	t := c.Theme()
-	b := ui.Row(c).Size(size, size).Radius(size / 2).AlignItems(ui.Center).Justify(ui.Center)
-	b.Label(label)
-	b.Tooltip(label)
-	switch {
-	case on:
-		// The white pill a chosen tab wears, as Cherry Studio draws it.
-		b.Background(t.Background)
-	case b.Hovered():
-		b.Background(hoverWash(t))
-	}
-	if b.Clicked() && clicked != nil {
-		clicked()
-	}
-	b.Children(func() {
-		pic := ui.Icon(c, icon).Size(iconSize, iconSize)
-		if on {
-			pic.TextColor(t.Text)
-		} else {
-			pic.TextColor(t.TextMuted)
-		}
-	})
-}
+// composeIcon is the Compose Launcher plugin's mark: the Docker whale, its
+// container stack and the wave, drawn in the color of the text around it.
+var composeIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024" width="200" height="200">
+  <path fill="currentColor" d="M560.86064 480h-105.6v-94.4H560.86064V480z m0-326.4h-105.6v97.6H560.86064V153.6z m124.8 232h-105.6V480h105.6v-94.4z m-249.6-115.2h-105.6v96h105.6v-96z m124.8 0h-105.6v96H560.86064v-96z m443.2 160c-22.4-16-76.8-20.8-116.8-12.8-4.8-38.4-27.2-72-65.6-102.4l-22.4-14.4-14.4 22.4c-28.8 44.8-36.8 118.4-6.4 166.4-14.4 8-41.6 17.6-76.8 17.6H4.06064c-14.4 81.6 9.6 187.2 70.4 259.2 59.2 70.4 148.8 105.6 264 105.6 251.2 0 438.4-115.2 524.8-326.4 33.6 0 108.8 0 145.6-72 1.6-3.2 11.2-20.8 12.8-27.2l-17.6-16z m-817.6-44.8H80.86064V480h105.6v-94.4z m124.8 0h-105.6V480h105.6v-94.4z m124.8 0h-105.6V480h105.6v-94.4z m-124.8-115.2h-105.6v96h105.6v-96z"/>
+</svg>`))
 
-// hoverWash is the wash of white over a strip, for what the pointer rests
-// on, thin enough that the strip still shows through.
-func hoverWash(t *ui.Theme) ui.Color {
-	if t.Dark {
-		return ui.RGBA(0xFF, 0xFF, 0xFF, 0.08)
-	}
-	return ui.RGBA(0xFF, 0xFF, 0xFF, 0.65)
-}
-
-// chip is the pill of a chosen tab or icon, which lifts off the strip it
-// sits on: white on the light theme's gray, a lighter surface on the dark
-// theme's, as Chrome and Cherry Studio draw the tab chosen.
-func chip(t *ui.Theme) ui.Color {
-	if t.Dark {
-		return t.SurfaceHover
-	}
-	return t.Background
-}
-
-// iconChip is the circle an icon of the dock sits on, the chosen one's the
-// brightest and the largest.
-func iconChip(t *ui.Theme, chosen, hovered bool) ui.Color {
-	alpha := float32(0)
-	switch {
-	case chosen:
-		if t.Dark {
-			alpha = 0.14
-		} else {
-			alpha = 1
-		}
-	case hovered:
-		if t.Dark {
-			alpha = 0.10
-		} else {
-			alpha = 0.95
-		}
-	default:
-		if t.Dark {
-			alpha = 0.05
-		} else {
-			alpha = 0.70
-		}
-	}
-	return ui.RGBA(0xFF, 0xFF, 0xFF, alpha)
-}
-
-// pageButton builds one of the toolbar's page controls: an icon button
-// that grays out when the page cannot do it.
-func pageButton(c *ui.Context, label string, icon *ui.SVG, enabled bool, clicked func()) {
-	t := c.Theme()
-	b := ui.Row(c).Width(34).Height(30).Radius(t.Radius + 4).
-		AlignItems(ui.Center).Justify(ui.Center)
-	b.Label(label)
-	b.Tooltip(label)
-	// 平时没有底色，只在指针停上去时浮出来一层浅灰，和 Cherry Studio 一致。
-	switch {
-	case !enabled:
-	case b.Pressed():
-		b.Background(t.SurfaceHover)
-	case b.Hovered():
-		b.Background(t.Surface)
-	}
-	if enabled && b.Clicked() && clicked != nil {
-		clicked()
-	}
-	b.Children(func() {
-		pic := ui.Icon(c, icon).Size(18, 18)
-		if enabled {
-			pic.TextColor(t.Text)
-		} else {
-			pic.TextColor(t.TextMuted)
-		}
-	})
-}
+// logIcon is the rail's log button: a document with a magnifier over it, the
+// mark the user gave for looking at plugin logs.
+var logIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 1024 1024">
+<path fill="currentColor" d="M269.844659 81.4308h44.821057v166.626082h-44.821057zM677.140966 491.719232c52.335426 0 102.092273 19.937769 140.105639 56.13883 38.126482 36.31053 60.461599 85.284073 62.891788 137.900467 2.5056 54.276658-16.27424 106.280032-52.881549 146.431672-36.60731 40.15164-86.65972 63.643469-140.936379 66.150285-3.180653 0.147174-6.401444 0.221369-9.576016 0.221369-52.341508 0-102.102004-19.936552-140.114153-56.136398-38.126482-36.309314-60.461599-85.284073-62.891789-137.902899-2.5056-54.276658 16.27424-106.280032 52.88155-146.431672 36.60731-40.15164 86.65972-63.643469 140.936379-66.149069a208.122961 208.122961 0 0 1 9.576016-0.221369h0.008514m-0.00973-44.822274c-3.859355 0-7.746684 0.088791-11.642528 0.268805-136.951744 6.3236-242.847422 122.470346-236.525038 259.422091 6.143586 133.0559 115.942406 236.793842 247.779562 236.793842 3.859355 0 7.747901-0.088791 11.642529-0.268804 136.951744-6.322384 242.847422-122.470346 236.525037-259.422091-6.143586-133.057117-115.942406-236.798708-247.779562-236.793843z"/>
+<path fill="currentColor" d="M490.264524 891.110734a272.361206 272.361206 0 0 1-32.682275-37.369937H180.453104c-20.912034 0-37.927007-17.013757-37.927007-37.92579v-590.263526c0-20.912034 17.013757-37.927007 37.927007-37.927007H732.799354c20.912034 0 37.925791 17.013757 37.925791 37.927007V441.15597a268.605238 268.605238 0 0 1 44.821057 21.463023V225.551481c0-45.70045-37.047614-82.746848-82.746848-82.746849H180.453104c-45.70045 0-82.746848 37.047614-82.746848 82.746849v590.263526c0 45.70045 37.047614 82.746848 82.746848 82.746848h317.980164a273.587248 273.587248 0 0 1-8.168744-7.451121z"/>
+<path fill="currentColor" d="M770.725145 489.61623a225.243754 225.243754 0 0 1 44.821057 27.231985v-0.21407a225.182938 225.182938 0 0 0-44.821057-27.114003v0.096088zM812.590566 778.530212H646.820768V576.105667h44.821057v157.604704h120.948741zM209.55091 380.121489h498.255687v44.821057H209.55091zM600.682445 81.4308h44.821058v166.626082h-44.821058zM406.842623 712.17437H209.55091v44.821057h203.864657a272.351476 272.351476 0 0 1-6.572944-44.821057zM450.941192 546.147929H209.55091v44.821057h217.435038a268.707408 268.707408 0 0 1 23.955244-44.821057z"/>
+</svg>`))

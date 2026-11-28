@@ -1,7 +1,10 @@
 {
-  "name": "chatBox",
-  "identifier": "app.mychatbox.desktop",
-  "version": "0.1.1",
-  "copyright": "Copyright © 2026 chatBox",
-  "out": "build"
+  "name": "toolBox",
+  "identifier": "app.toolbox.desktop",
+  "version": "0.2.0",
+  "copyright": "Copyright © 2026 toolBox",
+  "out": "build",
+  "macos": {
+    "signingIdentity": "toolBox Self-Signed"
+  }
 }

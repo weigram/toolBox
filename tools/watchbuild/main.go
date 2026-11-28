@@ -1,5 +1,5 @@
 // watchbuild rebuilds the app's bundle whenever a source file changes, so
-// that build/darwin-arm64/chatBox.app is always the code in the tree.
+// that build/darwin-arm64/toolBox.app is always the code in the tree.
 //
 //	go run ./tools/watchbuild
 //
@@ -49,7 +49,7 @@ func main() {
 			quiet = d
 		}
 	}
-	log.Printf("watching %s; a change runs make build", root)
+	log.Printf("watching %s; a change runs make sign (build + fixed self-sign)", root)
 
 	stamp, files := scan(root)
 	log.Printf("%d files under watch", files)
@@ -128,7 +128,7 @@ func scan(root string) (string, int) {
 // build runs the app's build, and says how it went.
 func build(root string) {
 	start := time.Now()
-	cmd := exec.Command("make", "build")
+	cmd := exec.Command("make", "sign")
 	cmd.Dir = root
 	out, err := cmd.CombinedOutput()
 	elapsed := time.Since(start).Round(10 * time.Millisecond)

@@ -206,7 +206,7 @@ func (a *app) recorded(spec string) {
 		a.recording = false
 		return
 	}
-	log.Printf("myChatBox: 快捷键 %s 注册不了：%v", spec, err)
+	log.Printf("toolBox: 快捷键 %s 注册不了：%v", spec, err)
 	a.recPending = spec
 	a.recError = err.Error()
 	a.confirmShortcut = true
@@ -243,7 +243,7 @@ func (a *app) tryEnable() {
 		a.setShortcutOn = true
 		return
 	}
-	log.Printf("myChatBox: 快捷键 %s 启用不了：%v", a.setShortcut, err)
+	log.Printf("toolBox: 快捷键 %s 启用不了：%v", a.setShortcut, err)
 	a.recPending = a.setShortcut
 	a.recError = err.Error()
 	a.setShortcutOn = false
@@ -264,7 +264,7 @@ func (a *app) enableRecorded() {
 func conflictReason(err string) string {
 	switch {
 	case strings.Contains(err, "already registered"):
-		return "这个组合已经被 chatBox 自己注册了"
+		return "这个组合已经被 toolBox 自己注册了"
 	case strings.Contains(err, "unknown modifier"), strings.Contains(err, "invalid"):
 		return "这个组合 mygo 不认（" + err + "）"
 	default:

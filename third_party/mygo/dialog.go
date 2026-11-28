@@ -41,6 +41,11 @@ type OpenDialogOptions struct {
 	// TreatPackagesAsDirectories lets the user browse into packages such as
 	// .app bundles (macOS).
 	TreatPackagesAsDirectories bool
+	// AllowFilesAndDirectories lets the dialog choose both files and folders,
+	// not one or the other. It is how an .app bundle, which macOS treats as a
+	// package directory, can be picked when only a file is wanted: the panel
+	// then offers the app as a selectable item.
+	AllowFilesAndDirectories bool
 }
 
 // SaveDialogOptions configures Dialog.Save.
@@ -128,8 +133,8 @@ func (DialogModule) Open(opts OpenDialogOptions) ([]string, error) {
 		ButtonLabel:                opts.ButtonLabel,
 		Message:                    opts.Message,
 		Filters:                    toFilters(opts.Filters),
-		OpenFiles:                  !opts.Directory,
-		OpenDirectories:            opts.Directory,
+		OpenFiles:                  !opts.Directory || opts.AllowFilesAndDirectories,
+		OpenDirectories:            opts.Directory || opts.AllowFilesAndDirectories,
 		Multiple:                   opts.Multiple,
 		ShowHiddenFiles:            opts.ShowHiddenFiles,
 		CreateDirectories:          opts.CreateDirectories,

@@ -10,3 +10,11 @@
 /.devdata/
 mygo_windows_*.syso
 .DS_Store
+
+# 工作区里的 Go 缓存（GOFLAGS/GOCACHE 指向这里时）
+/.gocache/
+# 本地编出来的可执行文件
+/toolbox
+# 每个插件自己的构建产物与数据
+/plugins/*/build/
+

@@ -1,8 +1,9 @@
-package main
+package chatbox
 
 import (
 	"log"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -25,22 +26,22 @@ type pageActions interface {
 }
 
 // pageMenu builds the menu a chat's page shows on a right-click: the web
-// view's own items stay where they are, and the app adds what a browser's
+// view's own items stay where they are, and the plugin adds what a browser's
 // page offers above and below them.
-func (a *app) pageMenu(e *mygo.ContextMenuEvent, ch *Chat, v *mygo.WebView) {
+func (c *Chatbox) pageMenu(e *mygo.ContextMenuEvent, ch *Chat, v *mygo.WebView) {
 	if v == nil || v.IsDestroyed() {
 		return
 	}
-	a.pageMenuFor(e, ch, v.Page())
+	c.pageMenuFor(e, ch, v.Page())
 }
 
 // pageMenuFor is pageMenu on the actions of a page.
-func (a *app) pageMenuFor(e *mygo.ContextMenuEvent, ch *Chat, page pageActions) {
+func (c *Chatbox) pageMenuFor(e *mygo.ContextMenuEvent, ch *Chat, page pageActions) {
 	menu := e.Menu
 	if menu == nil {
 		return
 	}
-	pageURL := a.pageURL[ch.ID]
+	pageURL := c.pageURL[ch.ID]
 
 	// Above: going back and forward, and reloading, as a browser's menu
 	// begins. WebKit shows them itself most of the time; these are for
@@ -68,28 +69,28 @@ func (a *app) pageMenuFor(e *mygo.ContextMenuEvent, ch *Chat, page pageActions) 
 	if selection := strings.TrimSpace(e.SelectionText); selection != "" {
 		if menu.ItemByID(mygo.ContextMenuCopy) == nil {
 			tail = append(tail, menuItem("mychatbox.copy", "复制选中文字",
-				func() { a.copyText(selection) }))
+				func() { c.copyText(selection) }))
 		}
 		tail = append(tail, menuItem("mychatbox.copySelectionLink", "复制所选中内容的链接",
-			func() { a.copyText(textFragment(pageURL, selection)) }))
+			func() { c.copyText(textFragment(pageURL, selection)) }))
 		tail = append(tail, menuItem("mychatbox.search",
 			"在浏览器中搜索“"+shorten(selection, 20)+"”",
-			func() { a.openInBrowser(a.searchURL(selection)) }))
+			func() { c.openInBrowser(c.searchURL(selection)) }))
 	}
 	if e.LinkURL != "" {
 		link := e.LinkURL
 		if menu.ItemByID(mygo.ContextMenuCopyLink) == nil {
 			tail = append(tail, menuItem("mychatbox.copyLink", "复制链接地址",
-				func() { a.copyText(link) }))
+				func() { c.copyText(link) }))
 		}
 		tail = append(tail, menuItem("mychatbox.openLink", "用默认浏览器打开链接",
-			func() { a.openInBrowser(link) }))
+			func() { c.openInBrowser(link) }))
 	}
 	if pageURL != "" {
 		tail = append(tail, menuItem("mychatbox.copyPage", "复制页面地址",
-			func() { a.copyText(pageURL) }))
+			func() { c.copyText(pageURL) }))
 		tail = append(tail, menuItem("mychatbox.openPage", "用默认浏览器打开当前页",
-			func() { a.openInBrowser(pageURL) }))
+			func() { c.openInBrowser(pageURL) }))
 	}
 	if menu.ItemByID(mygo.ContextMenuPrint) == nil {
 		tail = append(tail, menuItem("mychatbox.print", "打印…", func() { page.Print() }))
@@ -100,7 +101,7 @@ func (a *app) pageMenuFor(e *mygo.ContextMenuEvent, ch *Chat, page pageActions) 
 	if len(tail) > 0 {
 		menu.Append(append([]*mygo.MenuItem{mygo.Separator()}, tail...)...)
 	}
-	if envVar("DEBUG_MENU") != "" {
+	if debugWanted() {
 		log.Printf("debug: page menu of %s: %v", ch.Name, labelsList(menu))
 	}
 }
@@ -119,7 +120,7 @@ func labelsList(m *mygo.Menu) []string {
 	return out
 }
 
-// menuItem makes one of the app's page menu items, whose work runs once
+// menuItem makes one of the plugin's page menu items, whose work runs once
 // the menu closed.
 func menuItem(id, label string, click func()) *mygo.MenuItem {
 	return &mygo.MenuItem{
@@ -130,29 +131,29 @@ func menuItem(id, label string, click func()) *mygo.MenuItem {
 }
 
 // copyText puts text on the clipboard.
-func (a *app) copyText(text string) {
+func (c *Chatbox) copyText(text string) {
 	if text == "" {
 		return
 	}
 	if err := mygo.Clipboard.Write(transfer.TextData(text)); err != nil {
-		a.toast("复制失败：" + err.Error())
+		c.toast("复制失败：" + err.Error())
 	}
 }
 
 // openInBrowser shows a URL in the user's browser.
-func (a *app) openInBrowser(raw string) {
+func (c *Chatbox) openInBrowser(raw string) {
 	if raw == "" {
 		return
 	}
 	if err := mygo.Shell.OpenExternal(raw); err != nil {
-		a.toast("打不开浏览器：" + err.Error())
+		c.toast("打不开浏览器：" + err.Error())
 	}
 }
 
 // searchURL makes the URL that searches the web for text, from the
 // template the settings hold.
-func (a *app) searchURL(text string) string {
-	tmpl := strings.TrimSpace(a.store.SearchURL)
+func (c *Chatbox) searchURL(text string) string {
+	tmpl := strings.TrimSpace(c.store.SearchURL)
 	if tmpl == "" || !strings.Contains(tmpl, "%s") {
 		tmpl = defaultSearchURL
 	}
@@ -192,4 +193,17 @@ func limitRunes(text string, n int) string {
 		return text
 	}
 	return string(runes[:n])
+}
+
+// debugWanted reports whether a check asked for anything, which is when
+// the app runs one.
+func debugWanted() bool {
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		if (strings.HasPrefix(name, "TOOLBOX_DEBUG_") || strings.HasPrefix(name, "CHATBOX_DEBUG_")) &&
+			name != "TOOLBOX_DEBUG_LOG" && name != "CHATBOX_DEBUG_LOG" {
+			return true
+		}
+	}
+	return false
 }

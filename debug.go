@@ -32,33 +32,17 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-)
 
-// report logs what a chat's page says: its title and URL, what it was
-// given as a proxy, and what the app injected into it.
-func report(a *app, label string, ch *Chat) {
-	a.win.Update(func() {
-		v := a.viewOf(ch)
-		if v == nil {
-			log.Printf("debug: %s %s has no web view", label, ch.Name)
-			return
-		}
-		title, err := v.Page().Eval("document.title")
-		href, _ := v.Page().Eval("location.href")
-		log.Printf("debug: %s title=%v href=%v err=%v proxy=%q session=%v",
-			label, title, href, err, ch.Proxy, a.sessions[ch.ID] != nil)
-		style, _ := v.Page().Eval("(document.getElementById('mychatbox-style') || {}).textContent || ''")
-		probe, _ := v.Page().Eval("window.__mychatboxProbe || ''")
-		log.Printf("debug: %s css=%q js=%v", label, style, probe)
-	})
-}
+	"toolbox/plugins/chatBox"
+)
 
 // debugWanted reports whether a check asked for anything, which is when
 // the app runs one.
 func debugWanted() bool {
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(name, "CHATBOX_DEBUG_") && name != "CHATBOX_DEBUG_LOG" {
+		if (strings.HasPrefix(name, "TOOLBOX_DEBUG_") || strings.HasPrefix(name, "CHATBOX_DEBUG_")) &&
+			name != "TOOLBOX_DEBUG_LOG" && name != "CHATBOX_DEBUG_LOG" {
 			return true
 		}
 	}
@@ -76,7 +60,13 @@ func (a *app) debugRun() {
 	go func() {
 		time.Sleep(2 * time.Second)
 
-		chats := a.store.OpenChats()
+		cb := a.chatboxPlugin()
+		if cb == nil {
+			log.Printf("debug: no chatBox plugin")
+			mygo.App.Quit()
+			return
+		}
+		chats := cb.OpenChats()
 		if len(chats) == 0 {
 			log.Printf("debug: no chat in the dock")
 			mygo.App.Quit()
@@ -94,10 +84,10 @@ func (a *app) debugRun() {
 			test.Proxy = proxy
 		}
 		if url != "" || inject || proxy != "" {
-			_ = a.store.Save()
+			_ = cb.SaveStore()
 		}
 		log.Printf("debug: opening %s <%s>", test.Name, test.URL)
-		a.activate(test.ID)
+		cb.Activate(test.ID)
 
 		// CHATBOX_DEBUG_CLOSE=1 closes the window on its own and reports
 		// what became of it and of the app: a close puts the window away
@@ -107,8 +97,9 @@ func (a *app) debugRun() {
 				time.Sleep(2 * time.Second)
 				a.win.Close()
 				time.Sleep(1500 * time.Millisecond)
+				set := cb.Settings()
 				log.Printf("debug: after close: window visible=%v destroyed=%v, shortcut=%q on=%v",
-					a.win.IsVisible(), a.win.IsDestroyed(), a.store.Shortcut, a.store.ShortcutOn)
+					a.win.IsVisible(), a.win.IsDestroyed(), set.Shortcut, set.ShortcutOn)
 				mygo.App.Quit()
 			}()
 		}
@@ -127,33 +118,55 @@ func (a *app) debugRun() {
 			a.win.Update(func() {
 				switch dialog {
 				case "library":
-					a.library = true
+					cb.OpenLibrary()
 				case "editor":
-					a.openEditor("", tabBasic)
+					cb.OpenEditor("", chatbox.TabBasic)
 				case "css":
-					a.openEditor(a.store.Active, tabCSS)
+					cb.OpenEditor(cb.Active(), chatbox.TabCSS)
 				case "js":
-					a.openEditor(a.store.Active, tabJS)
+					cb.OpenEditor(cb.Active(), chatbox.TabJS)
 				case "settings":
 					a.openSettings()
 				case "proxy":
-					a.openEditor(a.store.Active, tabProxy)
+					cb.OpenEditor(cb.Active(), chatbox.TabProxy)
+				case "plugins":
+					if a.platform != nil {
+						a.pluginsOpen = true
+					}
 				}
 			})
 		}
 
+		// CHATBOX_DEBUG_PLUGIN=terminal opens that plugin first. A capture of
+		// the window holds the native UI, not a plugin's web view, so a shot
+		// of a plugin that draws itself — the terminal, a plugins dialog — is
+		// what this variable is for.
+		if id := envVar("DEBUG_PLUGIN"); id != "" && a.platform != nil {
+			if a.platform.reg.Get(id) != nil {
+				a.platform.active = id
+			} else {
+				log.Printf("debug: no plugin %q", id)
+			}
+		}
+
+		// CHATBOX_DEBUG_PLUGIN_SETTINGS=hello opens that plugin's settings
+		// page, as its gear in the plugin manager does.
+		if id := envVar("DEBUG_PLUGIN_SETTINGS"); id != "" && a.platform != nil {
+			a.win.Update(func() { a.platform.openPluginSettings(id) })
+		}
+
 		time.Sleep(10 * time.Second)
-		report(a, "first", test)
+		cb.Report("first", test)
 
 		// CHATBOX_DEBUG_ACTION=reload reloads the page the way the menu
 		// does, which is what a menu choice failing to act looked like.
 		// CHATBOX_DEBUG_ACTION=devtools opens the inspector the way the
 		// menu does, and says whether the page has it open.
 		if envVar("DEBUG_ACTION") == "devtools" {
-			a.devTools(test)
+			cb.DevTools(test)
 			time.Sleep(2 * time.Second)
 			open := false
-			if v := a.viewOf(test); v != nil {
+			if v := cb.ViewOf(test); v != nil {
 				open = v.Page().IsDevToolsOpened()
 			}
 			log.Printf("debug: devtools open=%v", open)
@@ -161,9 +174,9 @@ func (a *app) debugRun() {
 
 		if envVar("DEBUG_ACTION") == "reload" {
 			log.Printf("debug: reloading %s", test.Name)
-			a.reloadChat(test)
+			cb.ReloadChat(test)
 			time.Sleep(4 * time.Second)
-			report(a, "after reload", test)
+			cb.Report("after reload", test)
 		}
 
 		// A second chat, with no proxy of its own, says whether the proxy
@@ -173,16 +186,16 @@ func (a *app) debugRun() {
 			if url != "" {
 				other.URL = url
 			}
-			_ = a.store.Save()
+			_ = cb.SaveStore()
 			log.Printf("debug: opening %s <%s>, no proxy", other.Name, other.URL)
-			a.activate(other.ID)
+			cb.Activate(other.ID)
 			time.Sleep(10 * time.Second)
-			report(a, "second", other)
+			cb.Report("second", other)
 		}
 
 		if page := envVar("DEBUG_PAGE"); page != "" {
-			if ch := a.store.Find(a.store.Active); ch != nil {
-				if v := a.viewOf(ch); v != nil {
+			if ch := cb.ActiveChat(); ch != nil {
+				if v := cb.ViewOf(ch); v != nil {
 					if png, err := v.CapturePage(); err != nil {
 						log.Printf("debug: page capture: %v", err)
 					} else if err := os.WriteFile(page, png, 0o644); err != nil {
@@ -194,14 +207,15 @@ func (a *app) debugRun() {
 			}
 		}
 		if envVar("DEBUG_TOGGLE") != "" {
-			log.Printf("debug: shortcut=%q, stored=%q (on=%v)", a.shortcutDone, a.store.Shortcut, a.store.ShortcutOn)
+			set := cb.Settings()
+			log.Printf("debug: shortcut=%q, stored=%q (on=%v)", a.shortcutDone, set.Shortcut, set.ShortcutOn)
 			log.Printf("debug: visible=%v minimized=%v active=%v alwaysOnTop=%v (stored %v)",
-				a.win.IsVisible(), a.win.IsMinimized(), mygo.App.IsActive(), a.win.IsAlwaysOnTop(), a.store.AlwaysOnTop)
+				a.win.IsVisible(), a.win.IsMinimized(), mygo.App.IsActive(), a.win.IsAlwaysOnTop(), set.AlwaysOnTop)
 			a.win.Hide()
 			log.Printf("debug: after hide, visible=%v", a.win.IsVisible())
 			a.toggleWindow()
 			log.Printf("debug: after toggle, visible=%v active=%v", a.win.IsVisible(), mygo.App.IsActive())
-			a.store.AlwaysOnTop = true
+			cb.SetAlwaysOnTop(true)
 			a.applyAlwaysOnTop()
 			log.Printf("debug: after set, alwaysOnTop=%v", a.win.IsAlwaysOnTop())
 			// An accelerator the system does not take keeps the dialog

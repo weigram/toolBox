@@ -239,9 +239,9 @@ func table(c *context, s *ListState, columns []TableColumn, n int, cell func(row
 				switch {
 				case !on && !at, box.FocusWithin():
 				case on && at:
-					box.Background(t.Accent).TextColor(t.AccentText).DrawOver(cursorBorder(table, t.AccentText))
+					box.Background(t.Selection.Over(t.Surface)).DrawOver(cursorBorder(table, t.Accent))
 				case on:
-					box.Background(t.Accent).TextColor(t.AccentText)
+					box.Background(t.Selection.Over(t.Surface))
 				case at:
 					box.DrawOver(cursorBorder(table, t.Accent))
 				}
@@ -626,8 +626,8 @@ func abs(v float32) float32 {
 	return v
 }
 
-// Selected shows the element as chosen among its siblings, in the accent
-// color, as a row of a list, and tells assistive technology it is.
+// Selected shows the element as chosen among its siblings, as a row of a list,
+// and tells assistive technology it is.
 func (e *node) Selected(on bool) *node {
 	if !on {
 		e.checked = 1
@@ -635,6 +635,6 @@ func (e *node) Selected(on bool) *node {
 	}
 	t := e.c.theme
 	e.checked = 2
-	e.Background(t.Accent).TextColor(t.AccentText)
+	e.Background(t.Selection.Over(t.Surface)).TextColor(t.Text)
 	return e
 }

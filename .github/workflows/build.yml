@@ -72,7 +72,14 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg-dev
 
+      # mygo.json names the self-signed identity this machine signs with; a
+      # runner has none, so macOS signs ad hoc there (-sign -).
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: go tool mygo build -platform ${{ matrix.platform }} -sign -
+
       - name: Build
+        if: runner.os != 'macOS'
         run: go tool mygo build -platform ${{ matrix.platform }}
 
       # A .app is a directory: zipping it keeps its bundle intact on the way
