@@ -363,28 +363,28 @@ func TestTerminalShortcuts(t *testing.T) {
 	tester.ClickAt(400, 400)
 	tester.Frame()
 
-	tester.Key(ui.Super, ui.KeyT)
+	tester.Key(shortcutMod(), ui.KeyT)
 	tester.Frame()
 	if len(m.st.st.Tabs) != 2 {
 		t.Fatalf("⌘T did not open a tab: %d", len(m.st.st.Tabs))
 	}
-	tester.Key(ui.Super, ui.Key1)
+	tester.Key(shortcutMod(), ui.Key1)
 	tester.Frame()
 	if m.st.st.Active != m.st.st.Tabs[0].ID {
 		t.Fatalf("⌘1 did not choose the first tab: %s", m.st.st.Active)
 	}
-	tester.Key(ui.Super, ui.KeyW)
+	tester.Key(shortcutMod(), ui.KeyW)
 	tester.Frame()
 	if len(m.st.st.Tabs) != 1 {
 		t.Fatalf("⌘W did not close a tab: %d", len(m.st.st.Tabs))
 	}
 	// ⌘= widens the text, ⌘0 puts it back.
-	tester.Key(ui.Super, ui.KeyEqual)
+	tester.Key(shortcutMod(), ui.KeyEqual)
 	tester.Frame()
 	if m.zoom <= 1 {
 		t.Fatalf("⌘= did not zoom in: %v", m.zoom)
 	}
-	tester.Key(ui.Super, ui.Key0)
+	tester.Key(shortcutMod(), ui.Key0)
 	tester.Frame()
 	if m.zoom != 1 {
 		t.Fatalf("⌘0 did not reset the zoom: %v", m.zoom)
@@ -414,7 +414,7 @@ func TestTerminalSelectionCopy(t *testing.T) {
 	if !s.hasSelection() {
 		t.Fatal("the drag made no selection")
 	}
-	tester.Key(ui.Super, ui.KeyC)
+	tester.Key(shortcutMod(), ui.KeyC)
 	tester.Frame()
 	if got := tester.Clipboard(); !strings.Contains(got, "copy-me-please") {
 		t.Fatalf("clipboard holds %q (selection %q, hint %q)", got, s.selectedText(), s.hintText())
@@ -455,7 +455,7 @@ func TestTerminalPasteConfirm(t *testing.T) {
 	tester.ClickAt(500, 400)
 	tester.Frame()
 	tester.SetClipboard("echo one\necho two")
-	tester.Key(ui.Super, ui.KeyV)
+	tester.Key(shortcutMod(), ui.KeyV)
 	tester.Frame()
 	if m.pasteAsk == nil {
 		t.Fatal("a multiline paste did not ask first")
@@ -559,7 +559,7 @@ func TestTerminalFindBar(t *testing.T) {
 	tester := render(t, m)
 	tester.ClickAt(400, 400)
 	tester.Frame()
-	tester.Key(ui.Super, ui.KeyF)
+	tester.Key(shortcutMod(), ui.KeyF)
 	tester.Frame()
 	if !m.find.open {
 		t.Fatal("⌘F did not open the find bar")
